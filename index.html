@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML-Квест: Спаси сайт!</title>
+<style>
+:root{--bg:#0b1220;--panel:#131c31;--panel2:#1a2540;--bd:#2a3a5f;--tx:#f1f5f9;--mu:#94a3b8;--acc:#22c55e;--blue:#38bdf8;--p:#2563eb;--warn:#f59e0b;--err:#ef4444;--pur:#a855f7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(circle at top right,#172554,#0b1220 55%);color:var(--tx);min-height:100vh;padding:16px}
+.app{max-width:1180px;margin:0 auto}
+
+/* Top HUD */
+.hud{background:rgba(19,28,49,.94);border:1px solid var(--bd);border-bottom:3px solid #14b8a6;border-radius:16px;padding:16px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.brand h1{font-size:1.35rem;display:flex;align-items:center;gap:8px}
+.brand p{font-size:.82rem;color:var(--mu);margin-top:2px}
+.player-inputs{display:flex;gap:8px;flex-wrap:wrap}
+.player-inputs input{background:#0f172a;border:1px solid var(--bd);color:#fff;padding:7px 11px;border-radius:8px;font-size:.84rem;width:155px}
+.player-inputs input:focus{outline:none;border-color:var(--blue)}
+.stats{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.stat-pill{background:#0f172a;border:1px solid var(--bd);border-radius:10px;padding:6px 12px;text-align:center;min-width:86px}
+.stat-pill .lbl{font-size:.68rem;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.stat-pill .val{font-size:1rem;font-weight:800;color:var(--blue)}
+.stat-pill.xp .val{color:#4ade80}
+.stat-pill.combo .val{color:#fbbf24}
+.prog-wrap{width:100%;margin-top:4px}
+.prog-top{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mu);margin-bottom:5px}
+.prog-bar{height:10px;background:#0f172a;border-radius:99px;overflow:hidden;border:1px solid var(--bd)}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#14b8a6,#38bdf8,#a855f7);transition:width .45s ease}
+
+/* Tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab-btn{background:var(--panel);border:1px solid var(--bd);color:#cbd5e1;padding:9px 14px;border-radius:10px;font-size:.86rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.2s}
+.tab-btn:hover{border-color:var(--blue);color:#fff}
+.tab-btn.active{background:var(--p);border-color:#60a5fa;color:#fff}
+.tab-btn.done{border-color:#16a34a;background:rgba(22,163,74,.16);color:#86efac}
+.tab-btn.done.active{background:#15803d;color:#fff}
+.tab-xp{font-size:.72rem;background:rgba(255,255,255,.12);padding:2px 6px;border-radius:99px}
+
+/* Layout */
+.workspace{display:grid;grid-template-columns:1.1fr 0.9fr;gap:14px}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.card h2{font-size:1.15rem;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.story{font-size:.88rem;color:#cbd5e1;background:var(--panel2);border-left:3px solid var(--blue);padding:10px 13px;border-radius:0 8px 8px 0;margin:10px 0 12px}
+.checklist{list-style:none;margin:0 0 12px;display:grid;gap:6px}
+.checklist li{font-size:.84rem;background:#0f172a;border:1px solid var(--bd);padding:7px 10px;border-radius:8px;display:flex;align-items:center;gap:8px;color:#cbd5e1;transition:.2s}
+.checklist li.pass{border-color:#16a34a;background:rgba(22,163,74,.14);color:#bbf7d0}
+.checklist li.fail{border-color:#b45309;background:rgba(245,158,11,.1);color:#fde68a}
+
+.editor-lbl{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--mu);margin-bottom:5px}
+textarea.code{width:100%;height:230px;background:#020617;color:#38bdf8;border:1px solid var(--bd);border-radius:10px;padding:13px;font-family:Consolas,"Courier New",monospace;font-size:.87rem;line-height:1.5;resize:vertical;tab-size:2}
+textarea.code:focus{outline:none;border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.18)}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
+.btn{border:none;border-radius:9px;padding:9px 15px;font-size:.86rem;font-weight:700;cursor:pointer;transition:.2s}
+.btn-check{background:linear-gradient(135deg,#10b981,#059669);color:#052e16}
+.btn-check:hover{filter:brightness(1.08)}
+.btn-hint{background:#334155;color:#fde68a;border:1px solid #475569}
+.btn-hint:hover{background:#475569}
+.btn-reset{background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.btn-reset:hover{color:#fff;border-color:#64748b}
+.btn-next{background:var(--p);color:#fff;margin-left:auto}
+.btn-next:hover{background:#1d4ed8}
+
+.hint-box{display:none;margin-top:10px;background:rgba(245,158,11,.12);border:1px solid #d97706;color:#fde68a;padding:10px 12px;border-radius:8px;font-size:.84rem}
+.hint-box.show{display:block}
+.feedback{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:.86rem;display:none}
+.feedback.ok{display:block;background:rgba(34,197,94,.16);border:1px solid #16a34a;color:#bbf7d0}
+.feedback.err{display:block;background:rgba(239,68,68,.14);border:1px solid #dc2626;color:#fecaca}
+
+/* Preview */
+.preview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.82rem;color:var(--mu)}
+.dots{display:flex;gap:5px}
+.dots span{width:10px;height:10px;border-radius:50%;display:inline-block}
+iframe.preview{width:100%;height:390px;background:#ffffff;border:1px solid var(--bd);border-radius:10px}
+
+/* Bottom Dashboard: Badges & Rewards */
+.bottom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.badge{background:#0f172a;border:1px dashed #334155;border-radius:10px;padding:10px;text-align:center;opacity:.55;transition:.3s}
+.badge.unlocked{opacity:1;border:1px solid #10b981;background:rgba(16,185,129,.12)}
+.badge .ico{font-size:1.4rem}
+.badge .bt{font-size:.8rem;font-weight:700;margin-top:3px}
+.badge .bd{font-size:.7rem;color:var(--mu);margin-top:2px}
+
+.rewards-list{list-style:none;display:grid;gap:8px;margin-top:8px}
+.rewards-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f172a;border:1px solid var(--bd);border-radius:9px;padding:9px 12px;font-size:.82rem;opacity:.6}
+.rewards-list li.unlocked{opacity:1;border-color:#a855f7;background:rgba(168,85,247,.12)}
+.rewards-list .rxp{font-weight:700;color:#c084fc;white-space:nowrap}
+
+.footer-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 16px;background:var(--panel);border:1px solid var(--bd);border-radius:12px;font-size:.82rem;color:var(--mu)}
+.footer-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;background:#052e16;border:2px solid #22c55e;color:#dcfce7;padding:12px 18px;border-radius:12px;font-weight:700;font-size:.9rem;box-shadow:0 12px 30px rgba(0,0,0,.45);transform:translateY(120px);opacity:0;transition:.35s ease;z-index:50;max-width:340px}
+.toast.show{transform:translateY(0);opacity:1}
+
+@media print{body{background:#fff;color:#000}.actions,.tabs,.footer-btns,.toast{display:none!important}.card,.hud{border-color:#ccc;background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <div class="brand">
+      <h1>🎮 HTML-Квест: Спаси сайт!</h1>
+      <p>Выполняй миссии, пиши живой HTML-код, копи XP и открывай награды</p>
+    </div>
+
+    <div class="player-inputs">
+      <input id="studentName" type="text" placeholder="Имя и фамилия">
+      <input id="studentGroup" type="text" placeholder="Группа (напр. IN-61)">
+    </div>
+
+    <div class="stats">
+      <div class="stat-pill xp"><div class="lbl">Опыт</div><div class="val" id="xpVal">0 XP</div></div>
+      <div class="stat-pill"><div class="lbl">Уровень</div><div class="val" id="lvlVal">LVL 1</div></div>
+      <div class="stat-pill combo"><div class="lbl">Серия</div><div class="val" id="comboVal">0 🔥</div></div>
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-top">
+        <span id="rankTitle">Статус: Новичок</span>
+        <span id="progText">Пройдено миссий: 0 / 5</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="missionTabs"></nav>
+
+  <main class="workspace">
+    <section class="card">
+      <h2 id="mTitle"></h2>
+      <div class="story" id="mStory"></div>
+      <ul class="checklist" id="mChecks"></ul>
+
+      <div class="editor-lbl">
+        <span>✏️ Редактор HTML (живой предпросмотр справа)</span>
+        <span id="mXpTag"></span>
+      </div>
+      <textarea id="codeEditor" class="code" spellcheck="false"></textarea>
+
+      <div class="actions">
+        <button class="btn btn-check" id="checkBtn">✅ Проверить миссию</button>
+        <button class="btn btn-hint" id="hintBtn">💡 Подсказка</button>
+        <button class="btn btn-reset" id="resetCodeBtn">↺ Сбросить код</button>
+        <button class="btn btn-next" id="nextBtn" style="display:none">Дальше →</button>
+      </div>
+
+      <div class="hint-box" id="hintBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+    </section>
+
+    <section class="card">
+      <div class="preview-head">
+        <div class="dots">
+          <span style="background:#ef4444"></span>
+          <span style="background:#f59e0b"></span>
+          <span style="background:#22c55e"></span>
+        </div>
+        <span>🌐 Окно браузера (результат твоего кода)</span>
+      </div>
+      <iframe id="previewFrame" class="preview" sandbox=""></iframe>
+      <p style="font-size:.76rem;color:var(--mu);margin-top:8px">Код обновляется мгновенно. Не забудь нажать <strong>«Проверить миссию»</strong>, чтобы получить XP и бейдж!</p>
+    </section>
+  </main>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <h2>🏅 Достижения (<span id="badgeCount">0</span> / 6)</h2>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎁 Награды за уровень</h2>
+      <ul class="rewards-list" id="rewardsList"></ul>
+    </div>
+  </section>
+
+  <footer class="footer-bar">
+    <span>Прогресс сохраняется автоматически в этом браузере.</span>
+    <div class="footer-btns">
+      <button class="btn btn-hint" id="exportBtn">📥 Скачать отчёт (.txt)</button>
+      <button class="btn btn-reset" id="printBtn">🖨 Печать</button>
+      <button class="btn btn-reset" id="resetAllBtn" style="color:#fca5a5">Сбросить весь квест</button>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SAMPLE_SVG_DATA = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs>
+    <rect width="360" height="180" fill="url(#sky)"/>
+    <circle cx="290" cy="48" r="24" fill="#fde047"/>
+    <polygon points="0,180 95,55 200,180" fill="#1e293b"/>
+    <polygon points="72,85 95,55 121,85 104,78 95,90 83,79" fill="#f8fafc"/>
+    <polygon points="120,180 230,68 360,180" fill="#334155"/>
+    <polygon points="205,94 230,68 258,94 239,87 229,99 218,88" fill="#e2e8f0"/>
+    <rect y="148" width="360" height="32" fill="#16a34a"/>
+  </svg>`
+);
+
+const MISSIONS = [
+  {
+    id: 0,
+    short: "М1: Сигнал",
+    title: "Миссия 1. Сигнал бедствия",
+    xp: 100,
+    badge: "signal",
+    story: "После сбоя главная страница сайта колледжа опустела! Восстанови главный заголовок и короткое приветствие, чтобы пользователи знали, что сайт жив.",
+    hint: "Используй парный тег <h1>Спасение сайта</h1> и ниже абзац <p>Связь восстановлена!</p>. Не забывай косую черту в закрывающих тегах!",
+    starter: `<!-- Напиши главный заголовок h1 и абзац p ниже -->\n\n`,
+    checks: [
+      { label: "Есть главный заголовок <h1> с текстом", fn: (doc) => { const el = doc.querySelector("h1"); return !!(el && el.textContent.trim().length >= 3); } },
+      { label: "Есть абзац <p> с сообщением (от 5 символов)", fn: (doc) => { const el = doc.querySelector("p"); return !!(el && el.textContent.trim().length >= 5); } }
+    ]
+  },
+  {
+    id: 1,
+    short: "М2: Меню",
+    title: "Миссия 2. Сборка меню",
+    xp: 150,
+    badge: "lists",
+    story: "Навигация сайта рассыпалась! Собери маркированный список из 3 разделов (например: Главная, Курсы, Контакты).",
+    hint: "Оберни 3 пункта <li>...</li> внутрь одного тега <ul>...</ul>. Пример: <ul><li>Главная</li><li>Курсы</li><li>Контакты</li></ul>",
+    starter: `<h2>Меню сайта</h2>\n<!-- Создай список <ul> с 3 пунктами <li> -->\n`,
+    checks: [
+      { label: "Есть маркированный список <ul>", fn: (doc) => !!doc.querySelector("ul") },
+      { label: "Внутри <ul> не менее 3 непустых пунктов <li>", fn: (doc) => { const items = [...doc.querySelectorAll("ul > li")].filter(li => li.textContent.trim().length > 0); return items.length >= 3; } }
+    ]
+  },
+  {
+    id: 2,
+    short: "М3: Баги",
+    title: "Миссия 3. Охота на баги",
+    xp: 150,
+    badge: "bugs",
+    story: "Предыдущий программист оставил 3 коварные ошибки в коде! Из-за них часть страницы вообще пропала. Найди и исправь их.",
+    hint: "1) Правило «матрёшки»: <p><strong>...</strong></p>. 2) Закрой ссылку: </a> и возьми адрес в кавычки. 3) Закрой комментарий: -->",
+    starter: `<p><strong>Внимание: система почти готова!</p></strong>\n\n<a href=https://example.com target="_blank">Открыть портал<a>\n\n<!-- Этот комментарий забыли закрыть\n<h3>Ура, меня снова видно!</h3>`,
+    checks: [
+      { label: "Исправлен порядок вложенности <p><strong>...</strong></p>", fn: (doc, raw) => /<p>[\s\S]*<strong>[\s\S]*<\/strong>[\s\S]*<\/p>/i.test(raw) && !/<p>\s*<strong>[\s\S]*<\/p>\s*<\/strong>/i.test(raw) },
+      { label: "Ссылка <a> корректно закрыта и href в кавычках", fn: (doc, raw) => /<a[^>]+href="[^"]+"[^>]*>[\s\S]*?<\/a>/i.test(raw) },
+      { label: "Комментарий закрыт (-->) и заголовок <h3> виден", fn: (doc, raw) => /<!--[\s\S]*?-->/.test(raw) && !!doc.querySelector("h3") }
+    ]
+  },
+  {
+    id: 3,
+    short: "М4: Картинка",
+    title: "Миссия 4. Секретный архив",
+    xp: 200,
+    badge: "images",
+    story: "Из архива пропала фотография гор! Подключи её по кодовому имени <code>mountains</code> (уже загружена в тренажёр), добавь описание <code>alt</code> и подпись внутри <code>&lt;figure&gt;</code>.",
+    hint: "Пример: <figure><img src=\"mountains\" alt=\"Горы\"><figcaption>Наши горы</figcaption></figure>",
+    starter: `<!-- Оберни картинку и подпись в <figure> -->\n<figure>\n  <img src="mountains" alt="">\n  \n</figure>`,
+    checks: [
+      { label: "Есть тег <img> внутри <figure>", fn: (doc) => !!doc.querySelector("figure img") },
+      { label: "Атрибут src равен mountains", fn: (doc) => { const img = doc.querySelector("figure img"); return !!(img && img.getAttribute("src") === "mountains"); } },
+      { label: "Заполнен осмысленный атрибут alt (от 3 символов)", fn: (doc) => { const img = doc.querySelector("figure img"); return !!(img && (img.getAttribute("alt") || "").trim().length >= 3); } },
+      { label: "Есть подпись <figcaption> с текстом", fn: (doc) => { const fc = doc.querySelector("figure figcaption"); return !!(fc && fc.textContent.trim().length >= 3); } }
+    ]
+  },
+  {
+    id: 4,
+    short: "М5: Босс",
+    title: "БОСС: Карточка героя",
+    xp: 250,
+    badge: "boss",
+    story: "Финальная миссия! Собери карточку героя (или свою мини-визитку) в одном контейнере <code>&lt;div class=\"hero\"&gt;</code>. Обязательно оставь собственный комментарий в коде!",
+    hint: "Внутри <div class=\"hero\"> добавь: <h2>Имя героя</h2>, <p>Описание с <strong>главным словом</strong></p>, ссылку <a href=\"https://example.com\">Профиль</a> и комментарий <!-- ... -->.",
+    starter: `<!-- Финальная карточка героя -->\n<div class="hero">\n  <h2>Айдос — Web-спасатель</h2>\n  \n</div>`,
+    checks: [
+      { label: "Есть контейнер <div class=\"hero\">", fn: (doc) => !!doc.querySelector("div.hero") },
+      { label: "Внутри есть заголовок <h2> и абзац <p>", fn: (doc) => !!doc.querySelector("div.hero h2") && !!doc.querySelector("div.hero p") },
+      { label: "Выделено важное слово через <strong>", fn: (doc) => !!doc.querySelector("div.hero strong") },
+      { label: "Есть рабочая ссылка <a href=\"...\">", fn: (doc) => { const a = doc.querySelector("div.hero a[href]"); return !!(a && a.textContent.trim().length > 0); } },
+      { label: "Оставлен HTML-комментарий (<!-- ... -->)", fn: (doc, raw) => /<!--[\s\S]*?\S[\s\S]*?-->/.test(raw) }
+    ]
+  }
+];
+
+const BADGES = [
+  { id: "signal", ico: "⚡", title: "Первый сигнал", desc: "Пройдена Миссия 1" },
+  { id: "lists", ico: "📋", title: "Мастер списков", desc: "Собрано меню <ul>" },
+  { id: "bugs", ico: "🐞", title: "Охотник на баги", desc: "Починен сломанный код" },
+  { id: "images", ico: "🖼", title: "Фото-инженер", desc: "Добавлен <img> и alt" },
+  { id: "clean", ico: "💬", title: "Чистый код", desc: "Использован комментарий" },
+  { id: "boss", ico: "🏆", title: "Победитель босса", desc: "Все 5 миссий пройдены!" }
+];
+
+const REWARDS = [
+  { xp: 200, text: "Шпаргалка Emmet (право пользоваться на к/р)" },
+  { xp: 400, text: "Купон на 1 подсказку преподавателя на тесте" },
+  { xp: 600, text: "Иммунитет-лайт (+0,5 балла / выбор темы проекта)" },
+  { xp: 850, text: "Статус «Сертифицированный Web-герой»" }
+];
+
+const RANKS = [
+  { min: 0, lvl: 1, title: "Новичок" },
+  { min: 100, lvl: 2, title: "Стажёр вёрстки" },
+  { min: 250, lvl: 3, title: "Охотник на баги" },
+  { min: 400, lvl: 4, title: "Инженер тегов" },
+  { min: 600, lvl: 5, title: "Архитектор Web" }
+];
+
+const STORAGE_KEY = "html_quest_game_v1";
+let state = {
+  name: "",
+  group: "",
+  active: 0,
+  xp: 0,
+  combo: 0,
+  completed: {},
+  hintUsed: {},
+  codes: {},
+  badges: {}
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+  MISSIONS.forEach(m => { if (state.codes[m.id] === undefined) state.codes[m.id] = m.starter; });
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function getRank(xp) {
+  let r = RANKS[0];
+  for (const item of RANKS) { if (xp >= item.min) r = item; }
+  return r;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function updatePreview(rawCode) {
+  const replaced = rawCode.replace(/src=(["'])mountains\1/gi, `src="${SAMPLE_SVG_DATA}"`);
+  const frame = document.getElementById("previewFrame");
+  frame.srcdoc = `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><style>
+    body{font-family:-apple-system,Segoe UI,Arial,sans-serif;padding:18px;color:#0f172a;background:#f8fafc;line-height:1.5}
+    h1{color:#1e3a8a;margin-top:0} h2,h3{color:#1e40af}
+    ul{padding-left:22px} li{margin:4px 0}
+    a{color:#2563eb;font-weight:600}
+    figure{margin:0;background:#fff;padding:10px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:inline-block;max-width:100%}
+    img{max-width:100%;height:auto;border-radius:8px;display:block}
+    figcaption{margin-top:8px;text-align:center;font-size:.9rem;color:#334155;font-weight:600}
+    .hero{background:#fff;border-radius:12px;padding:18px;box-shadow:0 8px 20px rgba(15,23,42,.1);border-top:4px solid #2563eb;max-width:380px}
+    .hero a{display:inline-block;margin-top:8px;background:#2563eb;color:#fff;padding:7px 14px;border-radius:7px;text-decoration:none}
+  </style></head><body>${replaced}</body></html>`;
+}
+
+function renderHUD() {
+  const rank = getRank(state.xp);
+  const doneCount = Object.keys(state.completed).length;
+  document.getElementById("xpVal").textContent = state.xp + " XP";
+  document.getElementById("lvlVal").textContent = "LVL " + rank.lvl;
+  document.getElementById("comboVal").textContent = state.combo + " 🔥";
+  document.getElementById("rankTitle").textContent = "Статус: " + rank.title;
+  document.getElementById("progText").textContent = `Пройдено миссий: ${doneCount} / ${MISSIONS.length}`;
+  document.getElementById("progFill").style.width = Math.min(100, Math.round((state.xp / 850) * 100)) + "%";
+}
+
+function renderTabs() {
+  const nav = document.getElementById("missionTabs");
+  nav.innerHTML = "";
+  MISSIONS.forEach((m, i) => {
+    const btn = document.createElement("button");
+    btn.className = "tab-btn" + (state.active === i ? " active" : "") + (state.completed[m.id] ? " done" : "");
+    btn.innerHTML = `${state.completed[m.id] ? "✅" : "🎯"} ${m.short} <span class="tab-xp">+${m.xp}</span>`;
+    btn.onclick = () => { state.active = i; saveState(); renderAll(); };
+    nav.appendChild(btn);
+  });
+}
+
+function renderMission(checkResults = null) {
+  const m = MISSIONS[state.active];
+  document.getElementById("mTitle").textContent = m.title;
+  document.getElementById("mStory").innerHTML = m.story;
+  document.getElementById("mXpTag").textContent = state.completed[m.id] ? "Пройдено ✅" : `Награда: +${m.xp} XP`;
+  document.getElementById("hintBox").textContent = "💡 Подсказка: " + m.hint;
+  document.getElementById("hintBox").classList.toggle("show", !!state.hintUsed[m.id]);
+
+  const ul = document.getElementById("mChecks");
+  ul.innerHTML = "";
+  m.checks.forEach((ch, idx) => {
+    const li = document.createElement("li");
+    if (checkResults) {
+      li.className = checkResults[idx] ? "pass" : "fail";
+      li.textContent = (checkResults[idx] ? "✅ " : "⚠️ ") + ch.label;
+    } else {
+      li.textContent = (state.completed[m.id] ? "✅ " : "⬜ ") + ch.label;
+      if (state.completed[m.id]) li.className = "pass";
+    }
+    ul.appendChild(li);
+  });
+
+  const editor = document.getElementById("codeEditor");
+  editor.value = state.codes[m.id];
+  updatePreview(editor.value);
+
+  const nextBtn = document.getElementById("nextBtn");
+  nextBtn.style.display = (state.completed[m.id] && state.active < MISSIONS.length - 1) ? "inline-block" : "none";
+}
+
+function renderBadgesAndRewards() {
+  const grid = document.getElementById("badgesGrid");
+  grid.innerHTML = "";
+  let count = 0;
+  BADGES.forEach(b => {
+    const unlocked = !!state.badges[b.id];
+    if (unlocked) count++;
+    const div = document.createElement("div");
+    div.className = "badge" + (unlocked ? " unlocked" : "");
+    div.innerHTML = `<div class="ico">${b.ico}</div><div class="bt">${b.title}</div><div class="bd">${b.desc}</div>`;
+    grid.appendChild(div);
+  });
+  document.getElementById("badgeCount").textContent = count;
+
+  const rList = document.getElementById("rewardsList");
+  rList.innerHTML = "";
+  REWARDS.forEach(r => {
+    const unlocked = state.xp >= r.xp;
+    const li = document.createElement("li");
+    li.className = unlocked ? "unlocked" : "";
+    li.innerHTML = `<span>${unlocked ? "🎁" : "🔒"} ${r.text}</span><span class="rxp">${r.xp} XP</span>`;
+    rList.appendChild(li);
+  });
+}
+
+function renderAll(checkResults = null) {
+  document.getElementById("studentName").value = state.name;
+  document.getElementById("studentGroup").value = state.group;
+  renderHUD();
+  renderTabs();
+  renderMission(checkResults);
+  renderBadgesAndRewards();
+}
+
+function runCheck() {
+  const m = MISSIONS[state.active];
+  const raw = document.getElementById("codeEditor").value;
+  state.codes[m.id] = raw;
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(`<body>${raw}</body>`, "text/html");
+  const results = m.checks.map(ch => {
+    try { return !!ch.fn(doc, raw); } catch (e) { return false; }
+  });
+  const allPass = results.every(Boolean);
+  const fb = document.getElementById("feedbackBox");
+
+  if (allPass) {
+    let earnedMsg = "Отлично! Все условия выполнены.";
+    if (!state.completed[m.id]) {
+      const oldLvl = getRank(state.xp).lvl;
+      let gain = m.xp;
+      state.combo += 1;
+      if (!state.hintUsed[m.id]) { gain += 25; earnedMsg += " Бонус точности: +25 XP!"; }
+      if (state.combo >= 2) { gain += 15; earnedMsg += " Комбо x" + state.combo + ": +15 XP!"; }
+      state.xp += gain;
+      state.completed[m.id] = true;
+      state.badges[m.badge] = true;
+      if (/<!--[\s\S]*?\S[\s\S]*?-->/.test(raw)) state.badges.clean = true;
+      const newLvl = getRank(state.xp).lvl;
+      showToast(newLvl > oldLvl ? `🚀 Уровень повышен: LVL ${newLvl}! (+${gain} XP)` : `🎉 Миссия пройдена! +${gain} XP`);
+      fb.textContent = `🎉 Успешно! +${gain} XP. ${earnedMsg}`;
+    } else {
+      fb.textContent = "✅ Миссия уже засчитана, код проверен без ошибок!";
+    }
+    fb.className = "feedback ok";
+  } else {
+    state.combo = 0;
+    fb.className = "feedback err";
+    fb.textContent = "Пока не все пункты выполнены. Посмотри на жёлтые строки выше или нажми «Подсказка»!";
+  }
+
+  saveState();
+  renderAll(results);
+}
+
+// Event Listeners
+document.getElementById("studentName").addEventListener("input", e => { state.name = e.target.value; saveState(); });
+document.getElementById("studentGroup").addEventListener("input", e => { state.group = e.target.value; saveState(); });
+
+const editor = document.getElementById("codeEditor");
+editor.addEventListener("input", e => {
+  state.codes[MISSIONS[state.active].id] = e.target.value;
+  updatePreview(e.target.value);
+  saveState();
+});
+editor.addEventListener("keydown", e => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = editor.selectionStart, en = editor.selectionEnd;
+    editor.value = editor.value.substring(0, s) + "  " + editor.value.substring(en);
+    editor.selectionStart = editor.selectionEnd = s + 2;
+    editor.dispatchEvent(new Event("input"));
+  }
+});
+
+document.getElementById("checkBtn").addEventListener("click", runCheck);
+document.getElementById("hintBtn").addEventListener("click", () => {
+  state.hintUsed[MISSIONS[state.active].id] = true;
+  document.getElementById("hintBox").classList.add("show");
+  saveState();
+});
+document.getElementById("resetCodeBtn").addEventListener("click", () => {
+  const m = MISSIONS[state.active];
+  state.codes[m.id] = m.starter;
+  document.getElementById("feedbackBox").className = "feedback";
+  saveState();
+  renderMission();
+});
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (state.active < MISSIONS.length - 1) {
+    state.active++;
+    document.getElementById("feedbackBox").className = "feedback";
+    saveState();
+    renderAll();
+  }
+});
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("resetAllBtn").addEventListener("click", () => {
+  if (confirm("Сбросить весь прогресс, баллы и бейджи?")) {
+    localStorage.removeItem(STORAGE_KEY);
+    state = { name: "", group: "", active: 0, xp: 0, combo: 0, completed: {}, hintUsed: {}, codes: {}, badges: {} };
+    MISSIONS.forEach(m => state.codes[m.id] = m.starter);
+    document.getElementById("feedbackBox").className = "feedback";
+    renderAll();
+  }
+});
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const rank = getRank(state.xp);
+  const doneList = MISSIONS.map(m => `${state.completed[m.id] ? "[x]" : "[ ]"} ${m.title}`).join("\n");
+  const badgesList = BADGES.filter(b => state.badges[b.id]).map(b => `${b.ico} ${b.title}`).join(", ") || "пока нет";
+  const text = `ОТЧЁТ ПО ИНТЕРАКТИВУ: HTML-Квест «Спаси сайт!»\n`
+    + `==============================================\n`
+    + `Студент: ${state.name || "не указано"}\n`
+    + `Группа:  ${state.group || "не указано"}\n`
+    + `Дата:    ${new Date().toLocaleDateString("ru-RU")}\n`
+    + `Опыт:    ${state.xp} XP\n`
+    + `Уровень: LVL ${rank.lvl} (${rank.title})\n`
+    + `Бейджи:  ${badgesList}\n\n`
+    + `Миссии:\n${doneList}\n`;
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `HTML_Quest_${(state.name || "student").replace(/\s+/g, "_")}.txt`;
+  a.click();
+});
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
